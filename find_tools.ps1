@@ -1,5 +1,5 @@
 ﻿# Shared helpers for the build/release chain: ONE place that knows where
-# CPython 3.11/3.13 and Blender 5.x/4.5 live (probes and actionable errors
+# CPython 3.11/3.13 and Blender 5.x/4.2 live (probes and actionable errors
 # instead of one machine's absolute paths), how the product version is read,
 # and how a core package zip is verified.
 # Dot-source it: `. (Join-Path $PSScriptRoot 'find_tools.ps1')`.
@@ -7,7 +7,7 @@
 # Find-PythonFor: an explicit override wins (must exist), then the python.org
 # per-user and per-machine installs, then the `py` launcher; throws with the
 # install hint.
-# Find-Blender: the newest installed `Blender <series>*` under Program Files.
+# Find-Blender: the newest `Blender <series>*` under either root (see there).
 # Get-EdgyVersion: the `__version__` of cpp/edgy_manual_host.py, read by
 # regex on the file text, never by import (repo root CLAUDE.md, plugin
 # versioning) - the one source every zip name and every baked version uses.
@@ -34,15 +34,21 @@ function Find-PythonFor([string]$explicit, [string]$dotVer) {
 }
 
 function Find-Blender([string]$series) {
-    $root = 'C:\Program Files\Blender Foundation'
-    $hits = @(Get-ChildItem $root -Directory -ErrorAction SilentlyContinue |
+    # Two roots, same 'Blender <series>' folder naming in both. The second one
+    # exists because Program Files needs elevation that a gate run does not
+    # have: the 4.2 LTS FLOOR ships only as a portable zip in practice, so it
+    # is unpacked to Q:\CODE\blender\Blender 4.2 next to the other local
+    # tools (Ghidra, the SDKs) rather than installed. An installed copy still
+    # wins - Program Files is searched first.
+    $roots = @('C:\Program Files\Blender Foundation', 'Q:\CODE\blender')
+    $hits = @(Get-ChildItem $roots -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match ('^Blender ' + [regex]::Escape($series)) } |
         Sort-Object { [version](($_.Name -replace '^Blender ', '') + '.0') } -Descending)
     foreach ($h in $hits) {
         $exe = Join-Path $h.FullName 'blender.exe'
         if (Test-Path $exe) { return $exe }
     }
-    throw "No Blender $series* installation under '$root' - install the LTS this release is gated on"
+    throw "No Blender $series* installation under $($roots -join ' or ') - install the LTS this release is gated on"
 }
 
 function Get-EdgyVersion {

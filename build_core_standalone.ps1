@@ -43,7 +43,7 @@ if (-not $cmake) { throw "cmake not found on PATH - install CMake" }
 # none is found - so this script degrades to a warning instead of throwing,
 # and only fails hard if Python WAS found but the module still did not build.
 #
-# -PythonExe takes an explicit interpreter (e.g. cp311 for Blender 4.5); the
+# -PythonExe takes an explicit interpreter (e.g. cp311 for Blender 4.2); the
 # default is CPython 3.13 via find_tools.ps1's Find-PythonFor (Blender 5.1+).
 # Every interpreter builds into its own build\core_standalone_cp3XX directory,
 # so switching interpreters never hits CMake's cached-Python trap.
