@@ -25,8 +25,10 @@ VERSION=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' "$CPP_ROOT/edgy_manual_host
 LICENSES="$CPP_ROOT/THIRD-PARTY-LICENSES.txt"
 [ -f "$LICENSES" ] || { echo "missing $LICENSES"; exit 1; }
 
-EULA="$CPP_ROOT/EULA.txt"
-[ -f "$EULA" ] || { echo "missing $EULA"; exit 1; }
+# GPL-3, the core's own licence since 2026-08-31 (the commercial EULA covers
+# Cinema 4D only now). One copy in the repo, shared with the addon.
+CORE_LICENSE="$CPP_ROOT/../blender/LICENSE"
+[ -f "$CORE_LICENSE" ] || { echo "missing $CORE_LICENSE"; exit 1; }
 
 # --- deps: shared mac dep block (c4d-mac arc) ------------------------------
 source "$CPP_ROOT/build_mac_deps.sh"
@@ -49,8 +51,8 @@ build_one() {
     [ -n "$SO" ] || { echo "no edgy_core_py .so under $BUILD_DIR"; exit 1; }
 
     STAGE=$(mktemp -d)
-    cp "$SO" "$LICENSES" "$EULA" "$STAGE/"
-    cp "$CPP_ROOT/README-core.txt" "$STAGE/README.txt"
+    cp "$SO" "$LICENSES" "$STAGE/"
+    cp "$CORE_LICENSE" "$STAGE/LICENSE.txt"
     printf '%s' "$VERSION" > "$STAGE/VERSION.txt"
     ZIP="$OUT_DIR/EdgyCore-$VERSION-$TAG-macos-arm64.zip"
     rm -f "$ZIP"
@@ -61,7 +63,7 @@ build_one() {
     unzip -q "$ZIP" -d "$VERIFY"
     GOT=$("$PYEXE" -c "import sys; sys.path.insert(0, '$VERIFY'); import edgy_core_py as m; print(m.__version__)")
     [ "$GOT" = "$VERSION" ] || { echo "$TAG package verification FAILED: shipped __version__ '$GOT' != '$VERSION'"; exit 1; }
-    for f in THIRD-PARTY-LICENSES.txt VERSION.txt EULA.txt README.txt; do
+    for f in THIRD-PARTY-LICENSES.txt VERSION.txt LICENSE.txt; do
         [ -f "$VERIFY/$f" ] || { echo "$TAG package missing $f"; exit 1; }
     done
     rm -rf "$STAGE" "$VERIFY"

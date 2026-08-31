@@ -1,4 +1,4 @@
-# Shared helpers for the build/release chain: ONE place that knows where
+﻿# Shared helpers for the build/release chain: ONE place that knows where
 # CPython 3.11/3.13 and Blender 5.x/4.5 live (probes and actionable errors
 # instead of one machine's absolute paths), how the product version is read,
 # and how a core package zip is verified.
@@ -12,7 +12,7 @@
 # regex on the file text, never by import (repo root CLAUDE.md, plugin
 # versioning) - the one source every zip name and every baked version uses.
 # Test-CoreZip: re-expands a core package zip and asserts VERSION.txt, the
-# three shipped text files and - given the matching interpreter - the
+# two text files it must carry and - given the matching interpreter - the
 # compiled-in __version__ of the shipped module. Trust nothing.
 
 function Find-PythonFor([string]$explicit, [string]$dotVer) {
@@ -68,7 +68,7 @@ function Test-CoreZip([string]$Zip, [string]$Version, [string]$PythonExe = '') {
         Expand-Archive -Path $Zip -DestinationPath $check
         $vt = (Get-Content (Join-Path $check 'VERSION.txt') -Raw).Trim([char]0xFEFF).Trim()
         if ($vt -ne $Version) { throw ("{0}: VERSION.txt says '{1}', expected '{2}'" -f $name, $vt, $Version) }
-        foreach ($f in @('THIRD-PARTY-LICENSES.txt', 'EULA.txt', 'README.txt')) {
+        foreach ($f in @('THIRD-PARTY-LICENSES.txt', 'LICENSE.txt')) {
             if (-not (Test-Path (Join-Path $check $f))) { throw ("{0} misses {1}" -f $name, $f) }
         }
         if ($PythonExe) {
